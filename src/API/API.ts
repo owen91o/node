@@ -1,6 +1,8 @@
 import { injectable, Container } from 'inversify'
 import { Db, MongoClient } from 'mongodb'
 
+import { Messaging } from 'Messaging/Messaging'
+
 import { APIConfiguration } from './APIConfiguration'
 import { Router } from './Router'
 import { RouterConfiguration } from './RouterConfiguration'
@@ -12,6 +14,7 @@ export class API {
   private readonly container = new Container()
   private dbConnection: Db
   private router: Router
+  private messaging: Messaging
 
   constructor(configuration: APIConfiguration) {
     this.configuration = configuration
@@ -20,6 +23,9 @@ export class API {
   async start() {
     console.log('API Starting...', this.configuration)
     this.dbConnection = await MongoClient.connect(this.configuration.dbUrl)
+
+    this.messaging = new Messaging()
+    await this.messaging.start()
 
     this.initializeContainer()
 
@@ -34,5 +40,6 @@ export class API {
     this.container.bind<Router>('Router').to(Router)
     this.container.bind<RouterConfiguration>('RouterConfiguration').toConstantValue({port: this.configuration.port})
     this.container.bind<WorkController>('WorkController').to(WorkController)
+    this.container.bind<Messaging>('Messaging').toConstantValue(this.messaging)
   }
 }
